@@ -15,6 +15,7 @@ x-app-base: &app-base
       max-size: "10m"
       max-file: "3"
   restart: unless-stopped
+  mem_limit: 512m
   stdin_open: true
   tty: true
 
