@@ -48,6 +48,19 @@ describe("Infrastructure Repositories & Adapters", () => {
       expect(listaContent).toContain("s2");
       expect(listaContent).toContain("CAD");
     });
+
+    it("Debería guardar filas con campos vacíos cuando faltan datos", async () => {
+      fs.mkdirSync(testDataDir, { recursive: true });
+      const repo = new CsvLeadRepository(testDataDir);
+      await repo.saveContacto("s3", {});
+      await repo.saveListaEspera("s4", {});
+
+      const contactosContent = fs.readFileSync(path.join(testDataDir, 'contactos.csv'), 'utf-8');
+      expect(contactosContent).toContain("s3,,,,\n");
+
+      const listaContent = fs.readFileSync(path.join(testDataDir, 'lista_espera.csv'), 'utf-8');
+      expect(listaContent).toContain("s4,,,,\n");
+    });
   });
 
   describe("GoogleSheetsAdapter & GoogleSheetsLeadRepository", () => {

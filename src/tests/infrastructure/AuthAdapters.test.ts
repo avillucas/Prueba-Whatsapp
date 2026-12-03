@@ -159,6 +159,43 @@ describe('Auth Storage Adapters Suite', () => {
       expect(mockBatchCommit).toHaveBeenCalled();
     });
 
+    it('debería agrupar escrituras con debounce en afterSaveCreds', async () => {
+      jest.useFakeTimers();
+      try {
+        const adapter = new FirestoreAuthAdapter({
+          collectionName: 'whatsapp_auth',
+          localDir: testAuthDir,
+          syncDebounceMs: 1000
+        });
+
+        fs.mkdirSync(testAuthDir, { recursive: true });
+        fs.writeFileSync(path.join(testAuthDir, 'creds.json'), '{"me":"test"}');
+
+        await adapter.afterSaveCreds();
+        await adapter.afterSaveCreds();
+        expect(mockBatch).not.toHaveBeenCalled();
+
+        await jest.advanceTimersByTimeAsync(1000);
+
+        expect(mockBatch).toHaveBeenCalledTimes(1);
+        expect(mockBatchCommit).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('no debería sincronizar si el directorio local no existe', async () => {
+      const adapter = new FirestoreAuthAdapter({
+        collectionName: 'whatsapp_auth',
+        localDir: testAuthDir,
+        syncDebounceMs: 0
+      });
+
+      await adapter.afterSaveCreds();
+
+      expect(mockBatch).not.toHaveBeenCalled();
+    });
+
     it('debería eliminar credenciales en Firestore y borrar archivos locales al llamar a clearAuth', async () => {
       const adapter = new FirestoreAuthAdapter({
         collectionName: 'whatsapp_auth',
