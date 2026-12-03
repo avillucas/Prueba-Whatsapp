@@ -128,7 +128,13 @@ jobs:
             echo "📂 Directorio activo: $(pwd)"
 
             echo "🚀 Actualizando repositorio en el servidor..."
-            git pull origin main || git pull origin master
+            git fetch origin main
+            # Si hay cambios manuales en el servidor, se respaldan en un stash antes de alinear con main
+            if ! git diff --quiet || ! git diff --cached --quiet; then
+              echo "⚠️ Cambios locales detectados en el servidor; respaldando en git stash..."
+              git stash push -m "auto-backup antes de deploy $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            fi
+            git reset --hard origin/main
 
             echo "🔒 Generando archivo .env de producción desde GitHub Secrets..."
             cat << 'EOF' > .env
