@@ -146,7 +146,8 @@ describe('Auth Storage Adapters Suite', () => {
     it('debería guardar credenciales en Firestore en afterSaveCreds', async () => {
       const adapter = new FirestoreAuthAdapter({
         collectionName: 'whatsapp_auth',
-        localDir: testAuthDir
+        localDir: testAuthDir,
+        syncDebounceMs: 0
       });
 
       fs.mkdirSync(testAuthDir, { recursive: true });

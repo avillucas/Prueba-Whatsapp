@@ -1,7 +1,6 @@
 import { makeWASocket, useMultiFileAuthState, DisconnectReason } from '@whiskeysockets/baileys';
 import * as qrcode from 'qrcode-terminal';
 import pino from 'pino';
-import * as fs from 'fs';
 import { Boom } from '@hapi/boom';
 import { DecisionEngine, FlowProvider } from 'motor-decision';
 import { SessionLeadManager } from '../../application/SessionLeadManager';
