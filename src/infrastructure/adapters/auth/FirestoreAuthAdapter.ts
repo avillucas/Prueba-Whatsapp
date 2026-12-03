@@ -226,6 +226,8 @@ export class FirestoreAuthAdapter implements AuthStorageAdapter {
       ErrorHandler.logSystem('FirestoreAuthAdapter', `Credenciales eliminadas de Firestore (Colección: '${this.collectionName}').`);
     } catch (error: any) {
       ErrorHandler.logSystem('FirestoreAuthAdapter', `Error al eliminar credenciales en Firestore: ${error.message}`);
+      this.clearLocalDir();
+      throw error;
     }
     this.clearLocalDir();
   }

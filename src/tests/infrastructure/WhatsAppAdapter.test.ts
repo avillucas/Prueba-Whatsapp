@@ -341,6 +341,25 @@ describe("WhatsAppAdapter", () => {
     expect(adapter.getStatus()).toBe('DISCONNECTED');
   });
 
+  it("Debería eliminar la sesión persistida de Firestore al recibir loggedOut", async () => {
+    const mockAuthStorage = {
+      beforeAuth: jest.fn().mockResolvedValue(undefined),
+      afterSaveCreds: jest.fn().mockResolvedValue(undefined),
+      getAuthDir: jest.fn().mockReturnValue('./test_auth'),
+      clearAuth: jest.fn().mockResolvedValue(undefined)
+    };
+    const adapter = new WhatsAppAdapter(mockFlowProvider, mockRepo, mockAuthStorage);
+    await adapter.start();
+
+    await eventListeners['connection.update']({
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 401 } } }
+    });
+
+    expect(mockAuthStorage.clearAuth).toHaveBeenCalledTimes(1);
+    expect(adapter.getStatus()).toBe('DISCONNECTED');
+  });
+
   it("Debería reiniciar la cuenta y limpiar la autenticación al llamar a resetAccount", async () => {
     const mockAuthStorage = {
       beforeAuth: jest.fn().mockResolvedValue(undefined),

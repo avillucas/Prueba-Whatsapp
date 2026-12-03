@@ -105,6 +105,7 @@ export class AdminServer {
 
     // API de Estado en Tiempo Real
     this.app.get('/api/status', this.authMiddleware, async (_req: Request, res: Response) => {
+      res.set('Cache-Control', 'no-store');
       try {
         const status = this.whatsappAdapter.getStatus();
         const rawQr = this.whatsappAdapter.getQR();
@@ -130,9 +131,7 @@ export class AdminServer {
     this.app.post('/api/reset', this.authMiddleware, async (_req: Request, res: Response) => {
       try {
         ErrorHandler.logSystem('AdminServer', 'Solicitud recibida en la API para resetear la cuenta de WhatsApp.');
-        this.whatsappAdapter.resetAccount().catch((err) => {
-          ErrorHandler.handle('AdminServer', err);
-        });
+        await this.whatsappAdapter.resetAccount();
 
         res.json({
           success: true,
@@ -966,7 +965,7 @@ export class AdminServer {
     // --- Estado WhatsApp ---
     async function fetchStatus() {
       try {
-        var res = await fetch('/api/status');
+        var res = await fetch('/api/status', { cache: 'no-store' });
         if (!res.ok) return;
         var data = await res.json();
         var status = data.status;
@@ -1002,9 +1001,17 @@ export class AdminServer {
 
     document.getElementById('btnReset').addEventListener('click', async function() {
       if (confirm('¿Estás seguro de que deseas resetear la cuenta de WhatsApp?')) {
-        await fetch('/api/reset', { method: 'POST' });
-        alert('Reseteo solicitado. Se actualizará el estado en breve.');
-        fetchStatus();
+        try {
+          var res = await fetch('/api/reset', { method: 'POST' });
+          var data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || 'No se pudo resetear la cuenta de WhatsApp.');
+          }
+          alert(data.message || 'Reseteo solicitado. Se actualizará el estado en breve.');
+          fetchStatus();
+        } catch (error) {
+          alert('Error al resetear la cuenta de WhatsApp: ' + error.message);
+        }
       }
     });
 

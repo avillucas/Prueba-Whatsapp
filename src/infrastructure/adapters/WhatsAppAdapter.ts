@@ -297,7 +297,7 @@ export class WhatsAppAdapter {
       await this.authStorage.afterSaveCreds();
     });
 
-    sock.ev.on('connection.update', (update: any) => {
+    sock.ev.on('connection.update', async (update: any) => {
       const { connection, lastDisconnect, qr } = update;
       
       if (qr) {
@@ -318,15 +318,12 @@ export class WhatsAppAdapter {
         ErrorHandler.logSystem('WhatsAppAdapter', `Conexión cerrada. Status: ${statusCode || 'desconocido'}. Reintentando conexión...`);
         
         if (isLoggedOut) {
-          ErrorHandler.logSystem('WhatsAppAdapter', 'Sesión deslogueada o inválida. Limpiando credenciales locales para generar nuevo QR...');
           try {
-            const authDir = this.authStorage.getAuthDir();
-            if (fs.existsSync(authDir)) {
-              fs.rmSync(authDir, { recursive: true, force: true });
-              fs.mkdirSync(authDir, { recursive: true });
-            }
+            ErrorHandler.logSystem('WhatsAppAdapter', 'Sesión deslogueada o inválida. Limpiando credenciales persistidas para generar nuevo QR...');
+            await this.authStorage.clearAuth();
           } catch (e: any) {
-            ErrorHandler.logSystem('WhatsAppAdapter', `Error al limpiar authDir: ${e.message}`);
+            ErrorHandler.handle('WhatsAppAdapter', e);
+            return;
           }
         }
         

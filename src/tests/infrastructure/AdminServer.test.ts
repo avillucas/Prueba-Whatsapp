@@ -147,6 +147,7 @@ describe('AdminServer Test Suite', () => {
       Cookie: 'admin_session=testpassword123'
     });
     expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
     const data = JSON.parse(res.body);
     expect(data.status).toBe('WAITING_QR');
     expect(data.qrDataUrl).toContain('data:image/png;base64');
@@ -255,8 +256,8 @@ describe('AdminServer Test Suite', () => {
     const res = await makeRequest('POST', '/api/reset', {
       Cookie: 'admin_session=testpassword123'
     });
-    expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body).success).toBe(true);
+    expect(res.statusCode).toBe(500);
+    expect(JSON.parse(res.body).error).toBe('Error al procesar el reseteo de la cuenta');
   });
 
   it('debería listar flujos en GET /api/flows', async () => {
