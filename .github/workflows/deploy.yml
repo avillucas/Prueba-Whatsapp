@@ -163,6 +163,8 @@ jobs:
             FLOW_FILE=${{ secrets.FLOW_FILE || 'flow_cfp412.json' }}
             LEADS_STORAGE_TYPE=${{ secrets.LEADS_STORAGE_TYPE || 'google_sheets' }}
             AUTH_STORAGE_TYPE=${{ secrets.AUTH_STORAGE_TYPE || 'firestore' }}
+            GCP_PROJECT_ID=${{ secrets.GCP_PROJECT_ID || 'cfp412-agente' }}
+            FIRESTORE_DATABASE_ID=${{ secrets.FIRESTORE_DATABASE_ID || 'cfp412-whatsapp' }}
             ADMIN_PORT=${{ secrets.ADMIN_PORT || '3000' }}
             ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
             GCS_BUCKET_NAME="${{ secrets.GCS_BUCKET_NAME }}"
