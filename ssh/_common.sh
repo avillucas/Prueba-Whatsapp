@@ -8,6 +8,9 @@ cd "$PROJECT_ROOT"
 # 1. Asegurar la existencia de los directorios requeridos por los volúmenes
 ensure_volumes() {
     mkdir -p auth_info data flows logs
+    # El Dockerfile hace COPY motorDecision*: con el builder clásico debe existir al menos la carpeta.
+    # Si queda vacía, el Dockerfile clona y compila motorDecision desde GitHub.
+    mkdir -p motorDecision
 }
 
 # 2. Sincronizar la librería local motorDecision si está presente en la carpeta hermana
