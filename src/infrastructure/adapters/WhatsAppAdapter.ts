@@ -1,4 +1,4 @@
-import { makeWASocket, useMultiFileAuthState, DisconnectReason } from '@whiskeysockets/baileys';
+import { makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion } from '@whiskeysockets/baileys';
 import * as qrcode from 'qrcode-terminal';
 import pino from 'pino';
 import { Boom } from '@hapi/boom';
@@ -38,6 +38,8 @@ export class WhatsAppAdapter {
   private lidMap = new Map<string, string>();
 
   private currentSock: any = null;
+  private reconnectTimer: NodeJS.Timeout | null = null;
+  private waVersion: [number, number, number] | null = null;
   private status: ConnectionStatus = 'DISCONNECTED';
   private currentQr: string | null = null;
   private connectedUser: string | null = null;
@@ -173,6 +175,11 @@ export class WhatsAppAdapter {
     this.connectedUser = null;
     this.activeSessions.clear();
 
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
     if (this.currentSock) {
       try {
         if (this.currentSock.ev) {
@@ -277,16 +284,39 @@ export class WhatsAppAdapter {
     );
   }
 
+  /**
+   * WhatsApp rechaza con 405 las versiones de WA Web antiguas que Baileys trae fijas.
+   * Se consulta la versión vigente una vez por proceso; si falla, se usa la de Baileys.
+   */
+  private async resolveWaVersion(): Promise<[number, number, number] | null> {
+    if (this.waVersion) return this.waVersion;
+    try {
+      const { version, error } = await fetchLatestWaWebVersion({});
+      if (error) {
+        ErrorHandler.logSystem('WhatsAppAdapter', `No se pudo obtener la versión de WhatsApp Web; se usará la de Baileys.`);
+        return null;
+      }
+      this.waVersion = version as [number, number, number];
+      ErrorHandler.logSystem('WhatsAppAdapter', `Usando versión de WhatsApp Web ${this.waVersion.join('.')}.`);
+      return this.waVersion;
+    } catch (err: any) {
+      ErrorHandler.logSystem('WhatsAppAdapter', `No se pudo obtener la versión de WhatsApp Web (${err.message}); se usará la de Baileys.`);
+      return null;
+    }
+  }
+
   async start() {
     await this.authStorage.beforeAuth();
     const { state, saveCreds } = await useMultiFileAuthState(this.authStorage.getAuthDir());
     
     const logger = pino({ level: 'silent' }) as any;
+    const version = await this.resolveWaVersion();
 
     const sock = makeWASocket({
       auth: state,
       printQRInTerminal: false,
-      logger
+      logger,
+      ...(version ? { version } : {})
     });
 
     this.currentSock = sock;
@@ -308,6 +338,9 @@ export class WhatsAppAdapter {
       }
 
       if (connection === 'close') {
+        // Ignorar cierres de sockets reemplazados (p. ej. tras un reseteo) para no duplicar reconexiones
+        if (sock !== this.currentSock) return;
+
         this.status = 'DISCONNECTED';
         this.currentQr = null;
         this.connectedUser = null;
@@ -326,7 +359,9 @@ export class WhatsAppAdapter {
           }
         }
         
-        setTimeout(() => {
+        if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = setTimeout(() => {
+          this.reconnectTimer = null;
           this.start().catch((err) => {
             ErrorHandler.handle('WhatsAppAdapter', err);
           });

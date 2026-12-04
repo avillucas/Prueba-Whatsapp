@@ -18,7 +18,8 @@ jest.mock('@whiskeysockets/baileys', () => ({
     state: {},
     saveCreds: jest.fn()
   }),
-  DisconnectReason: { loggedOut: 401 }
+  DisconnectReason: { loggedOut: 401 },
+  fetchLatestWaWebVersion: jest.fn().mockResolvedValue({ version: [2, 3000, 1], isLatest: true })
 }));
 
 jest.mock('qrcode-terminal', () => ({
