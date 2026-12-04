@@ -22,8 +22,13 @@ init_infrastructure
 
 echo "🚀 Iniciando despliegue de producción del WhatsApp Bot (Docker Compose)..."
 
-echo "📦 Construyendo la imagen Docker para whatsapp-firestore..."
-docker compose build whatsapp-firestore
+if [ "${SKIP_BUILD:-0}" = "1" ]; then
+    echo "📦 Usando la imagen whatsapp-bot:latest ya cargada (SKIP_BUILD=1)..."
+    docker image inspect whatsapp-bot:latest > /dev/null
+else
+    echo "📦 Construyendo la imagen Docker para whatsapp-firestore..."
+    docker compose build whatsapp-firestore
+fi
 
 if [ "$(docker ps -aq -f name=whatsapp-firestore)" ]; then
     echo "🛑 Deteniendo contenedor anterior whatsapp-firestore..."
@@ -32,7 +37,10 @@ if [ "$(docker ps -aq -f name=whatsapp-firestore)" ]; then
 fi
 
 echo "🚀 Levantando contenedor de producción..."
-docker compose up -d whatsapp-firestore
+docker compose up -d --no-build whatsapp-firestore
+
+echo "🧹 Eliminando imágenes sin uso..."
+docker image prune -f
 
 echo "✅ Despliegue de producción completado con éxito."
 echo "💡 Para ver los logs y escanear el QR ejecuta: docker compose logs -f whatsapp-firestore"

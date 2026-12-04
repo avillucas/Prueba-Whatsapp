@@ -72,6 +72,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # La VM (e2-micro) no tiene recursos para compilar la imagen: se construye aquí y se envía por SSH
+      - name: Build Docker image
+        run: |
+          mkdir -p motorDecision
+          docker build -t whatsapp-bot:latest .
+          docker save whatsapp-bot:latest | gzip -1 > whatsapp-bot-image.tar.gz
+          ls -lh whatsapp-bot-image.tar.gz
+
       - name: Check SSH reachability
         env:
           GCP_VM_HOST: ${{ secrets.GCP_VM_HOST }}
@@ -99,6 +107,19 @@ jobs:
             exit 1
           fi
 
+      - name: Upload Docker image to VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.GCP_VM_HOST }}
+          username: ${{ secrets.GCP_VM_USERNAME }}
+          key: ${{ secrets.GCP_VM_SSH_KEY }}
+          port: 22
+          timeout: 60s
+          command_timeout: 20m
+          source: whatsapp-bot-image.tar.gz
+          target: /tmp/whatsapp-deploy
+          overwrite: true
+
       - name: Deploy & Inject Secrets via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -107,7 +128,7 @@ jobs:
           key: ${{ secrets.GCP_VM_SSH_KEY }}
           port: 22
           timeout: 60s
-          command_timeout: 30m
+          command_timeout: 15m
           script: |
             set -e
             export PATH=$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/snap/bin
@@ -153,7 +174,11 @@ jobs:
             # Otorgar permisos de lectura/escritura únicamente al dueño del servidor
             chmod 600 .env
 
+            echo "📥 Cargando imagen Docker construida en GitHub Actions..."
+            gunzip -c /tmp/whatsapp-deploy/whatsapp-bot-image.tar.gz | docker load
+            rm -rf /tmp/whatsapp-deploy
+
             echo "🚀 Ejecutando script de despliegue Docker..."
             chmod +x ssh/deploy
-            ./ssh/deploy
+            SKIP_BUILD=1 ./ssh/deploy
             echo "✅ Despliegue completado con éxito."

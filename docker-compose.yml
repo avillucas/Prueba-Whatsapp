@@ -1,4 +1,5 @@
 x-app-base: &app-base
+  image: whatsapp-bot:latest
   build:
     context: .
     dockerfile: Dockerfile
